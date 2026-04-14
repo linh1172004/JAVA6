@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quản lý Loại Hàng</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f0f4f8;min-height:100vh}
+
+/* NAV */
+nav{background:linear-gradient(135deg,#667eea,#764ba2);padding:0 32px;display:flex;align-items:center;gap:0;box-shadow:0 2px 12px rgba(102,126,234,.4)}
+nav .brand{color:#fff;font-size:18px;font-weight:700;padding:16px 0;margin-right:32px;display:flex;align-items:center;gap:8px}
+nav a{color:rgba(255,255,255,.75);text-decoration:none;padding:16px 18px;font-size:14px;font-weight:500;transition:.2s;border-bottom:3px solid transparent}
+nav a:hover,nav a.active{color:#fff;border-bottom-color:#fff}
+
+.page{max-width:1000px;margin:32px auto;padding:0 20px}
+
+/* CARD */
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden;margin-bottom:24px}
+.card-header{padding:20px 24px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between}
+.card-header h2{font-size:16px;font-weight:700;color:#2d3748;display:flex;align-items:center;gap:8px}
+.card-body{padding:24px}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 2fr auto;gap:12px;align-items:end}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12px;font-weight:600;color:#718096;text-transform:uppercase;letter-spacing:.5px}
+.form-group input{padding:10px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;color:#2d3748;outline:none;transition:.2s}
+.form-group input:focus{border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.15)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-warning{background:linear-gradient(135deg,#f6ad55,#ed8936);color:#fff}
+.btn-warning:hover{opacity:.9}
+.btn-danger{background:linear-gradient(135deg,#fc8181,#e53e3e);color:#fff}
+.btn-danger:hover{opacity:.9}
+.btn-secondary{background:#edf2f7;color:#4a5568}
+.btn-secondary:hover{background:#e2e8f0}
+.btn-sm{padding:6px 12px;font-size:12px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+thead tr{background:linear-gradient(135deg,#667eea,#764ba2)}
+thead th{padding:12px 16px;text-align:left;color:#fff;font-size:13px;font-weight:600}
+tbody tr{border-bottom:1px solid #f7fafc;transition:.15s}
+tbody tr:hover{background:#f7fafc}
+tbody td{padding:12px 16px;font-size:14px;color:#4a5568}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-id{background:#ebf4ff;color:#3182ce}
+
+/* TOAST */
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:10px;color:#fff;font-size:14px;font-weight:600;z-index:9999;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.toast-success{background:linear-gradient(135deg,#48bb78,#38a169)}
+.toast-error{background:linear-gradient(135deg,#fc8181,#e53e3e)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px;color:#a0aec0}
+.empty-icon{font-size:48px;margin-bottom:12px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:#fff;border-radius:16px;padding:28px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{font-size:18px;font-weight:700;color:#2d3748;margin-bottom:20px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+.count-badge{background:rgba(255,255,255,.25);color:#fff;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">🛒 Lab7 - Java6</div>
+  <a href="bai1.html" class="active">📦 Loại Hàng</a>
+  <a href="bai2.html">🏷️ Sản Phẩm</a>
+  <a href="bai3.html">👥 Người Dùng</a>
+</nav>
+
+<div id="app" class="page">
+
+  <!-- FORM CARD -->
+  <div class="card">
+    <div class="card-header">
+      <h2>📦 {{ isEdit ? 'Cập nhật Loại Hàng' : 'Thêm Loại Hàng' }}</h2>
+      <button v-if="isEdit" class="btn btn-secondary btn-sm" @click="resetForm">✕ Hủy</button>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Mã Loại</label>
+          <input v-model="form.id" placeholder="VD: CAT001" :disabled="isEdit"/>
+        </div>
+        <div class="form-group">
+          <label>Tên Loại</label>
+          <input v-model="form.name" placeholder="VD: Điện tử" @keyup.enter="save"/>
+        </div>
+        <button class="btn" :class="isEdit ? 'btn-warning' : 'btn-primary'" @click="save">
+          {{ isEdit ? '💾 Cập nhật' : '➕ Thêm mới' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE CARD -->
+  <div class="card">
+    <div class="card-header">
+      <h2>
+        📋 Danh sách Loại Hàng
+        <span class="count-badge" style="background:#667eea">{{ categories.length }}</span>
+      </h2>
+      <button class="btn btn-secondary btn-sm" @click="loadAll">🔄 Làm mới</button>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div v-if="categories.length === 0" class="empty">
+        <div class="empty-icon">📦</div>
+        <div>Chưa có loại hàng nào</div>
+      </div>
+      <table v-else>
+        <thead>
+          <tr>
+            <th style="width:60px">#</th>
+            <th>Mã Loại</th>
+            <th>Tên Loại</th>
+            <th style="width:160px;text-align:center">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(cat, i) in categories" :key="cat.id">
+            <td style="color:#a0aec0">{{ i + 1 }}</td>
+            <td><span class="badge badge-id">{{ cat.id }}</span></td>
+            <td style="font-weight:600;color:#2d3748">{{ cat.name }}</td>
+            <td style="text-align:center">
+              <button class="btn btn-warning btn-sm" @click="editItem(cat)" style="margin-right:6px">✏️ Sửa</button>
+              <button class="btn btn-danger btn-sm" @click="confirmDelete(cat)">🗑️ Xóa</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div class="modal-overlay" v-if="showModal" @click.self="showModal=false">
+    <div class="modal">
+      <h3>⚠️ Xác nhận xóa</h3>
+      <p style="color:#718096;font-size:14px">Bạn có chắc muốn xóa loại hàng <strong style="color:#e53e3e">{{ deleteTarget?.name }}</strong>?</p>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="showModal=false">Hủy</button>
+        <button class="btn btn-danger" @click="doDelete">🗑️ Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" :class="toast.type" v-if="toast.show">{{ toast.msg }}</div>
+</div>
+
+<script>
+const { createApp } = Vue;
+const API = 'http://localhost:8080/api/categories';
+
+createApp({
+  data() {
+    return {
+      categories: [],
+      form: { id: '', name: '' },
+      isEdit: false,
+      showModal: false,
+      deleteTarget: null,
+      toast: { show: false, msg: '', type: '' }
+    };
+  },
+  mounted() { this.loadAll(); },
+  methods: {
+    async loadAll() {
+      try {
+        const res = await axios.get(API);
+        this.categories = res.data;
+      } catch { this.showToast('Lỗi tải dữ liệu!', 'toast-error'); }
+    },
+    async save() {
+      if (!this.form.id.trim() || !this.form.name.trim()) {
+        return this.showToast('Vui lòng nhập đầy đủ thông tin!', 'toast-error');
+      }
+      try {
+        if (this.isEdit) {
+          await axios.put(`${API}/${this.form.id}`, this.form);
+          this.showToast('Cập nhật thành công!', 'toast-success');
+        } else {
+          await axios.post(API, this.form);
+          this.showToast('Thêm mới thành công!', 'toast-success');
+        }
+        this.resetForm();
+        this.loadAll();
+      } catch { this.showToast('Có lỗi xảy ra!', 'toast-error'); }
+    },
+    editItem(cat) {
+      this.form = { ...cat };
+      this.isEdit = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    confirmDelete(cat) {
+      this.deleteTarget = cat;
+      this.showModal = true;
+    },
+    async doDelete() {
+      try {
+        await axios.delete(`${API}/${this.deleteTarget.id}`);
+        this.showToast('Xóa thành công!', 'toast-success');
+        this.showModal = false;
+        this.loadAll();
+      } catch { this.showToast('Xóa thất bại!', 'toast-error'); }
+    },
+    resetForm() {
+      this.form = { id: '', name: '' };
+      this.isEdit = false;
+    },
+    showToast(msg, type) {
+      this.toast = { show: true, msg, type };
+      setTimeout(() => this.toast.show = false, 3000);
+    }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="MavenProjectsManager">
+    <option name="originalFiles">
+      <list>
+        <option value="$PROJECT_DIR$/lab2_java6/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab3_java6/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab4_java6/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab5_java6/bai1/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab5_java6/bai2/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab5_java6/bai3/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab5_java6/bai4/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab6_java6/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab7_java6/pom.xml" />
+        <option value="$PROJECT_DIR$/Lab1_java6 - Copy/pom.xml" />
+      </list>
+    </option>
+  </component>
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_25" default="true" project-jdk-name="25" project-jdk-type="JavaSDK">
+    <output url="file://$PROJECT_DIR$/out" />
+  </component>
+</project>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quản lý Người Dùng</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f0f4f8;min-height:100vh}
+nav{background:linear-gradient(135deg,#6a11cb,#2575fc);padding:0 32px;display:flex;align-items:center;gap:0;box-shadow:0 2px 12px rgba(106,17,203,.4)}
+nav .brand{color:#fff;font-size:18px;font-weight:700;padding:16px 0;margin-right:32px}
+nav a{color:rgba(255,255,255,.75);text-decoration:none;padding:16px 18px;font-size:14px;font-weight:500;transition:.2s;border-bottom:3px solid transparent}
+nav a:hover,nav a.active{color:#fff;border-bottom-color:#fff}
+.page{max-width:1100px;margin:32px auto;padding:0 20px}
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden;margin-bottom:24px}
+.card-header{padding:20px 24px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between}
+.card-header h2{font-size:16px;font-weight:700;color:#2d3748;display:flex;align-items:center;gap:8px}
+.card-body{padding:24px}
+.form-grid{display:grid;grid-template-columns:1.5fr 1.5fr 2fr 1fr 1fr;gap:12px;align-items:end}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:11px;font-weight:700;color:#718096;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select{padding:10px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;color:#2d3748;outline:none;transition:.2s;background:#fff}
+.form-group input:focus,.form-group select:focus{border-color:#6a11cb;box-shadow:0 0 0 3px rgba(106,17,203,.12)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#6a11cb,#2575fc);color:#fff}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-warning{background:linear-gradient(135deg,#f6ad55,#ed8936);color:#fff}
+.btn-danger{background:linear-gradient(135deg,#fc8181,#e53e3e);color:#fff}
+.btn-secondary{background:#edf2f7;color:#4a5568}
+.btn-sm{padding:6px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse}
+thead tr{background:linear-gradient(135deg,#6a11cb,#2575fc)}
+thead th{padding:12px 14px;text-align:left;color:#fff;font-size:12px;font-weight:700}
+tbody tr{border-bottom:1px solid #f7fafc;transition:.15s}
+tbody tr:hover{background:#f5f3ff}
+tbody td{padding:11px 14px;font-size:13px;color:#4a5568}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-admin{background:#faf5ff;color:#6b21a8;border:1px solid #d8b4fe}
+.badge-user{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.badge-on{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.badge-off{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.avatar{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:10px;color:#fff;font-size:14px;font-weight:600;z-index:9999;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.toast-success{background:linear-gradient(135deg,#48bb78,#38a169)}
+.toast-error{background:linear-gradient(135deg,#fc8181,#e53e3e)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty{text-align:center;padding:48px;color:#a0aec0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:#fff;border-radius:16px;padding:28px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{font-size:18px;font-weight:700;color:#2d3748;margin-bottom:16px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.filter-row{display:flex;gap:10px;align-items:center}
+.filter-row input,.filter-row select{padding:8px 12px;border:2px solid #e2e8f0;border-radius:8px;font-size:13px;outline:none}
+.filter-row input:focus,.filter-row select:focus{border-color:#6a11cb}
+.count-badge{background:rgba(255,255,255,.3);color:#fff;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-left:6px}
+.toggle-switch{position:relative;display:inline-block;width:44px;height:24px}
+.toggle-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#ccc;border-radius:24px;transition:.3s}
+.slider:before{position:absolute;content:'';height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
+input:checked+.slider{background:linear-gradient(135deg,#6a11cb,#2575fc)}
+input:checked+.slider:before{transform:translateX(20px)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">🛒 Lab7 - Java6</div>
+  <a href="bai1.html">📦 Loại Hàng</a>
+  <a href="bai2.html">🏷️ Sản Phẩm</a>
+  <a href="bai3.html" class="active">👥 Người Dùng</a>
+</nav>
+
+<div id="app" class="page">
+
+  <!-- FORM -->
+  <div class="card">
+    <div class="card-header">
+      <h2>👤 {{ isEdit ? 'Cập nhật Người Dùng' : 'Thêm Người Dùng' }}</h2>
+      <button v-if="isEdit" class="btn btn-secondary btn-sm" @click="resetForm">✕ Hủy</button>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input v-model="form.username" placeholder="user@gmail.com" :disabled="isEdit"/>
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input v-model="form.password" type="password" placeholder="••••••"/>
+        </div>
+        <div class="form-group">
+          <label>Họ và Tên</label>
+          <input v-model="form.fullname" placeholder="Nguyễn Văn A"/>
+        </div>
+        <div class="form-group">
+          <label>Vai trò</label>
+          <select v-model="form.role">
+            <option value="USER">USER</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Trạng thái</label>
+          <select v-model="form.enabled">
+            <option :value="true">✅ Hoạt động</option>
+            <option :value="false">🚫 Khóa</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px">
+        <button class="btn" :class="isEdit ? 'btn-warning' : 'btn-primary'" @click="save">
+          {{ isEdit ? '💾 Cập nhật' : '➕ Thêm mới' }}
+        </button>
+        <button class="btn btn-secondary" @click="resetForm" v-if="isEdit">✕ Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    <div class="card-header">
+      <h2>
+        📋 Danh sách Người Dùng
+        <span class="count-badge" style="background:#6a11cb">{{ filtered.length }}</span>
+      </h2>
+      <div class="filter-row">
+        <input v-model="search" placeholder="🔍 Tìm kiếm..."/>
+        <select v-model="filterRole">
+          <option value="">Tất cả vai trò</option>
+          <option value="USER">USER</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+        <select v-model="filterEnabled">
+          <option value="">Tất cả trạng thái</option>
+          <option value="true">Hoạt động</option>
+          <option value="false">Bị khóa</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" @click="loadAll">🔄</button>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div v-if="filtered.length === 0" class="empty">
+        <div style="font-size:48px">👥</div>
+        <div>Không có người dùng nào</div>
+      </div>
+      <table v-else>
+        <thead>
+          <tr>
+            <th style="width:50px">#</th>
+            <th style="width:50px"></th>
+            <th>Tên đăng nhập</th>
+            <th>Họ và Tên</th>
+            <th style="text-align:center">Vai trò</th>
+            <th style="text-align:center">Trạng thái</th>
+            <th style="width:160px;text-align:center">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(u, i) in filtered" :key="u.username">
+            <td style="color:#a0aec0">{{ i + 1 }}</td>
+            <td>
+              <div class="avatar" :style="{ background: avatarColor(u.username) }">
+                {{ u.fullname ? u.fullname[0].toUpperCase() : u.username[0].toUpperCase() }}
+              </div>
+            </td>
+            <td style="font-weight:600;color:#2d3748">{{ u.username }}</td>
+            <td>{{ u.fullname || '—' }}</td>
+            <td style="text-align:center">
+              <span class="badge" :class="u.role === 'ADMIN' ? 'badge-admin' : 'badge-user'">
+                {{ u.role === 'ADMIN' ? '👑 ADMIN' : '👤 USER' }}
+              </span>
+            </td>
+            <td style="text-align:center">
+              <span class="badge" :class="u.enabled ? 'badge-on' : 'badge-off'">
+                {{ u.enabled ? '✅ Hoạt động' : '🚫 Bị khóa' }}
+              </span>
+            </td>
+            <td style="text-align:center">
+              <button class="btn btn-warning btn-sm" @click="editItem(u)" style="margin-right:6px">✏️</button>
+              <button class="btn btn-danger btn-sm" @click="confirmDelete(u)">🗑️</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" v-if="showModal" @click.self="showModal=false">
+    <div class="modal">
+      <h3>⚠️ Xác nhận xóa</h3>
+      <p style="color:#718096;font-size:14px">Xóa người dùng <strong style="color:#e53e3e">{{ deleteTarget?.username }}</strong>?</p>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="showModal=false">Hủy</button>
+        <button class="btn btn-danger" @click="doDelete">🗑️ Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" :class="toast.type" v-if="toast.show">{{ toast.msg }}</div>
+</div>
+
+<script>
+const { createApp } = Vue;
+const API = 'http://localhost:8080/api/users';
+
+createApp({
+  data() {
+    return {
+      users: [],
+      form: { username:'', password:'', fullname:'', enabled:true, role:'USER' },
+      isEdit: false, showModal: false, deleteTarget: null,
+      search: '', filterRole: '', filterEnabled: '',
+      toast: { show:false, msg:'', type:'' }
+    };
+  },
+  computed: {
+    filtered() {
+      return this.users.filter(u => {
+        const matchSearch = !this.search ||
+          u.username.toLowerCase().includes(this.search.toLowerCase()) ||
+          (u.fullname || '').toLowerCase().includes(this.search.toLowerCase());
+        const matchRole = !this.filterRole || u.role === this.filterRole;
+        const matchEnabled = this.filterEnabled === '' ||
+          String(u.enabled) === this.filterEnabled;
+        return matchSearch && matchRole && matchEnabled;
+      });
+    }
+  },
+  mounted() { this.loadAll(); },
+  methods: {
+    async loadAll() {
+      try {
+        const res = await axios.get(API);
+        this.users = res.data;
+      } catch { this.showToast('Lỗi tải dữ liệu!', 'toast-error'); }
+    },
+    async save() {
+      if (!this.form.username || !this.form.password) {
+        return this.showToast('Vui lòng nhập tên đăng nhập và mật khẩu!', 'toast-error');
+      }
+      try {
+        if (this.isEdit) {
+          await axios.put(`${API}/${this.form.username}`, this.form);
+          this.showToast('Cập nhật thành công!', 'toast-success');
+        } else {
+          await axios.post(API, this.form);
+          this.showToast('Thêm mới thành công!', 'toast-success');
+        }
+        this.resetForm(); this.loadAll();
+      } catch { this.showToast('Có lỗi xảy ra!', 'toast-error'); }
+    },
+    editItem(u) {
+      this.form = { ...u, password: '' };
+      this.isEdit = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    confirmDelete(u) { this.deleteTarget = u; this.showModal = true; },
+    async doDelete() {
+      try {
+        await axios.delete(`${API}/${this.deleteTarget.username}`);
+        this.showToast('Xóa thành công!', 'toast-success');
+        this.showModal = false; this.loadAll();
+      } catch { this.showToast('Xóa thất bại!', 'toast-error'); }
+    },
+    resetForm() {
+      this.form = { username:'', password:'', fullname:'', enabled:true, role:'USER' };
+      this.isEdit = false;
+    },
+    avatarColor(str) {
+      const colors = ['#6a11cb','#2575fc','#11998e','#e94560','#f6ad55','#38a169'];
+      let hash = 0;
+      for (let c of str) hash = c.charCodeAt(0) + ((hash << 5) - hash);
+      return colors[Math.abs(hash) % colors.length];
+    },
+    showToast(msg, type) {
+      this.toast = { show:true, msg, type };
+      setTimeout(() => this.toast.show = false, 3000);
+    }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

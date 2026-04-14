@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Lab6 - JWT Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        header .logo {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #e94560, #0f3460);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 18px; color: white;
+        }
+        header h1 { font-size: 20px; color: #fff; font-weight: 600; }
+        header span { font-size: 13px; color: #aaa; margin-left: 4px; }
+
+        /* ===== LAYOUT ===== */
+        .container {
+            max-width: 1100px;
+            margin: 32px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 24px;
+        }
+
+        /* ===== CARD ===== */
+        .card {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(8px);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #e94560;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px; height: 16px;
+            background: #e94560;
+            border-radius: 2px;
+        }
+
+        /* ===== LOGIN FORM ===== */
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group select option { background: #1a1a2e; }
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #e94560;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #e94560, #c0392b);
+            color: white;
+            width: 100%;
+            justify-content: center;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .url-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+        .url-btn:hover {
+            background: rgba(233,69,96,0.15);
+            border-color: #e94560;
+            transform: translateX(4px);
+        }
+        .url-btn .url-path {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #64b5f6;
+        }
+        .url-btn .badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-public  { background: rgba(76,175,80,0.2);  color: #81c784; border: 1px solid #81c784; }
+        .badge-auth    { background: rgba(33,150,243,0.2); color: #64b5f6; border: 1px solid #64b5f6; }
+        .badge-user    { background: rgba(255,152,0,0.2);  color: #ffb74d; border: 1px solid #ffb74d; }
+        .badge-admin   { background: rgba(156,39,176,0.2); color: #ce93d8; border: 1px solid #ce93d8; }
+        .badge-both    { background: rgba(233,69,96,0.2);  color: #ef9a9a; border: 1px solid #ef9a9a; }
+
+        /* ===== TOKEN DISPLAY ===== */
+        .token-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #81c784;
+            word-break: break-all;
+            min-height: 60px;
+            max-height: 100px;
+            overflow-y: auto;
+            margin-top: 12px;
+        }
+        .token-box.empty { color: #555; font-style: italic; }
+
+        /* ===== STATUS BADGE ===== */
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #555;
+        }
+        .status-dot.online { background: #81c784; box-shadow: 0 0 6px #81c784; }
+        .status-text { font-size: 13px; color: #aaa; }
+
+        /* ===== RESPONSE LOG ===== */
+        .log-area {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            min-height: 420px;
+            max-height: 520px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin-bottom: 14px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            animation: fadeIn 0.3s ease;
+        }
+        .log-entry:last-child { border-bottom: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+        .log-time { font-size: 11px; color: #555; margin-bottom: 4px; }
+        .log-req  { color: #64b5f6; margin-bottom: 4px; }
+        .log-success { color: #81c784; }
+        .log-error   { color: #ef9a9a; }
+        .log-json {
+            background: rgba(255,255,255,0.04);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-top: 6px;
+            white-space: pre-wrap;
+            font-size: 12px;
+            color: #fff3e0;
+        }
+
+        .log-empty {
+            color: #444;
+            text-align: center;
+            padding: 60px 0;
+            font-style: italic;
+        }
+
+        /* ===== CLEAR BTN ===== */
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .btn-clear {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #aaa;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-clear:hover { background: rgba(233,69,96,0.2); color: #e94560; }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">J6</div>
+    <div>
+        <h1>Lab 6 — JWT Authentication Demo <span>Spring Boot + Spring Security</span></h1>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- ===== LEFT PANEL ===== -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+        <!-- Login Card -->
+        <div class="card">
+            <div class="card-title">Đăng nhập</div>
+
+            <div class="form-group">
+                <label>Tài khoản</label>
+                <select id="selUser" onchange="fillUser()">
+                    <option value="user@gmail.com|123|USER">user@gmail.com (ROLE: USER)</option>
+                    <option value="admin@gmail.com|123|ADMIN">admin@gmail.com (ROLE: ADMIN)</option>
+                    <option value="both@gmail.com|123|USER+ADMIN">both@gmail.com (ROLE: USER+ADMIN)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="txtUsername" value="user@gmail.com"/>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="txtPassword" value="123"/>
+            </div>
+            <button class="btn btn-primary" onclick="login()">🔐 Đăng nhập &amp; Lấy Token</button>
+
+            <div class="status-row" style="margin-top:14px;">
+                <div class="status-dot" id="statusDot"></div>
+                <span class="status-text" id="statusText">Chưa đăng nhập</span>
+            </div>
+
+            <div id="tokenBox" class="token-box empty">Token sẽ hiển thị ở đây...</div>
+        </div>
+
+        <!-- URL Buttons Card -->
+        <div class="card">
+            <div class="card-title">Gọi REST API</div>
+            <div class="btn-group">
+                <button class="url-btn" onclick="gotoUrl('/poly/url0', false)">
+                    <span class="url-path">GET /poly/url0</span>
+                    <span class="badge badge-public">Public</span>
+                </button>
+                <button class="url-btn" onclick="gotoUrl('/poly/url1', true)">
+                    <span class="url-path">GET /poly/url1</span>
+                    <span class="badge badge-auth">Authenticated</span>
+                </button>
+                <button class="url-btn" onclick="gotoUrl('/poly/url2', true)">
+                    <span class="url-path">GET /poly/url2</span>
+                    <span class="badge badge-user">USER</span>
+                </button>
+                <button class="url-btn" onclick="gotoUrl('/poly/url3', true)">
+                    <span class="url-path">GET /poly/url3</span>
+                    <span class="badge badge-admin">ADMIN</span>
+                </button>
+                <button class="url-btn" onclick="gotoUrl('/poly/url4', true)">
+                    <span class="url-path">GET /poly/url4</span>
+                    <span class="badge badge-both">USER | ADMIN</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== RIGHT PANEL - LOG ===== -->
+    <div class="card" style="display:flex; flex-direction:column;">
+        <div class="log-header">
+            <div class="card-title" style="margin-bottom:0;">Response Log</div>
+            <button class="btn-clear" onclick="clearLog()">🗑 Xóa log</button>
+        </div>
+        <div class="log-area" id="logArea">
+            <div class="log-empty">Chưa có request nào. Hãy đăng nhập và gọi API.</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let token = null;
+
+    function fillUser() {
+        const parts = document.getElementById('selUser').value.split('|');
+        document.getElementById('txtUsername').value = parts[0];
+        document.getElementById('txtPassword').value = parts[1];
+    }
+
+    function login() {
+        const username = document.getElementById('txtUsername').value.trim();
+        const password = document.getElementById('txtPassword').value.trim();
+        const url = 'http://localhost:8080/poly/login';
+        const data = { username, password };
+
+        appendLog('POST', url, null, null, true);
+
+        axios.post(url, data).then(resp => {
+            token = resp.data.token;
+            document.getElementById('tokenBox').textContent = token;
+            document.getElementById('tokenBox').classList.remove('empty');
+            document.getElementById('statusDot').classList.add('online');
+            document.getElementById('statusText').textContent = `Đã đăng nhập: ${username}`;
+            appendLog('POST', url, 200, resp.data, false);
+        }).catch(err => {
+            token = null;
+            document.getElementById('tokenBox').textContent = 'Đăng nhập thất bại!';
+            document.getElementById('tokenBox').classList.add('empty');
+            document.getElementById('statusDot').classList.remove('online');
+            document.getElementById('statusText').textContent = 'Đăng nhập thất bại';
+            const status = err.response ? err.response.status : 'Network Error';
+            appendLog('POST', url, status, err.response ? err.response.data : err.message, false);
+        });
+    }
+
+    function gotoUrl(path, needToken) {
+        const url = `http://localhost:8080${path}`;
+        const config = {};
+        if (needToken && token) {
+            config.headers = { 'Authorization': `Bearer ${token}` };
+        }
+
+        appendLog('GET', url, null, null, true);
+
+        axios.get(url, config).then(resp => {
+            appendLog('GET', url, 200, resp.data, false);
+        }).catch(err => {
+            const status = err.response ? err.response.status : 'Network Error';
+            const msg = status === 403 ? 'Forbidden - Không có quyền truy cập'
+                      : status === 401 ? 'Unauthorized - Chưa xác thực'
+                      : err.message;
+            appendLog('GET', url, status, msg, false);
+        });
+    }
+
+    let pendingEntry = null;
+
+    function appendLog(method, url, status, data, isPending) {
+        const logArea = document.getElementById('logArea');
+
+        // Xóa placeholder
+        const empty = logArea.querySelector('.log-empty');
+        if (empty) empty.remove();
+
+        if (isPending) {
+            pendingEntry = document.createElement('div');
+            pendingEntry.className = 'log-entry';
+            const now = new Date().toLocaleTimeString('vi-VN');
+            pendingEntry.innerHTML = `
+                <div class="log-time">${now}</div>
+                <div class="log-req">⏳ ${method} ${url}</div>
+                <div style="color:#555; font-size:12px;">Đang gửi request...</div>
+            `;
+            logArea.prepend(pendingEntry);
+            return;
+        }
+
+        if (pendingEntry) {
+            pendingEntry.remove();
+            pendingEntry = null;
+        }
+
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const now = new Date().toLocaleTimeString('vi-VN');
+        const isOk = status === 200;
+        const statusColor = isOk ? '#81c784' : '#ef9a9a';
+        const icon = isOk ? '✅' : '❌';
+
+        let dataHtml = '';
+        if (data !== null && data !== undefined) {
+            const text = typeof data === 'object' ? JSON.stringify(data, null, 2) : String(data);
+            dataHtml = `<div class="log-json">${escapeHtml(text)}</div>`;
+        }
+
+        entry.innerHTML = `
+            <div class="log-time">${now}</div>
+            <div class="log-req">🔗 ${method} <span style="color:#90caf9">${url}</span></div>
+            <div style="color:${statusColor}; font-size:13px; margin-top:4px;">
+                ${icon} Status: <strong>${status}</strong>
+            </div>
+            ${dataHtml}
+        `;
+        logArea.prepend(entry);
+    }
+
+    function clearLog() {
+        document.getElementById('logArea').innerHTML =
+            '<div class="log-empty">Log đã được xóa.</div>';
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+</script>
+</body>
+</html>

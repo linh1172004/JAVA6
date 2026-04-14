@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quản lý Sản Phẩm</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f0f4f8;min-height:100vh}
+nav{background:linear-gradient(135deg,#11998e,#38ef7d);padding:0 32px;display:flex;align-items:center;gap:0;box-shadow:0 2px 12px rgba(17,153,142,.4)}
+nav .brand{color:#fff;font-size:18px;font-weight:700;padding:16px 0;margin-right:32px;display:flex;align-items:center;gap:8px}
+nav a{color:rgba(255,255,255,.75);text-decoration:none;padding:16px 18px;font-size:14px;font-weight:500;transition:.2s;border-bottom:3px solid transparent}
+nav a:hover,nav a.active{color:#fff;border-bottom-color:#fff}
+.page{max-width:1100px;margin:32px auto;padding:0 20px}
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden;margin-bottom:24px}
+.card-header{padding:20px 24px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#f8fff8,#fff)}
+.card-header h2{font-size:16px;font-weight:700;color:#2d3748;display:flex;align-items:center;gap:8px}
+.card-body{padding:24px}
+.form-grid{display:grid;grid-template-columns:1fr 2fr 1fr 1fr 1fr;gap:12px;align-items:end}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:11px;font-weight:700;color:#718096;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select{padding:10px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;color:#2d3748;outline:none;transition:.2s;background:#fff}
+.form-group input:focus,.form-group select:focus{border-color:#11998e;box-shadow:0 0 0 3px rgba(17,153,142,.15)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#11998e,#38ef7d);color:#fff}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-warning{background:linear-gradient(135deg,#f6ad55,#ed8936);color:#fff}
+.btn-danger{background:linear-gradient(135deg,#fc8181,#e53e3e);color:#fff}
+.btn-secondary{background:#edf2f7;color:#4a5568}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-actions{display:flex;gap:8px;align-items:flex-end;padding-bottom:0}
+table{width:100%;border-collapse:collapse}
+thead tr{background:linear-gradient(135deg,#11998e,#38ef7d)}
+thead th{padding:12px 14px;text-align:left;color:#fff;font-size:12px;font-weight:700}
+tbody tr{border-bottom:1px solid #f7fafc;transition:.15s}
+tbody tr:hover{background:#f0fff4}
+tbody td{padding:11px 14px;font-size:13px;color:#4a5568}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-id{background:#e6fffa;color:#234e52}
+.badge-cat{background:#ebf8ff;color:#2c5282}
+.price{color:#276749;font-weight:700}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:10px;color:#fff;font-size:14px;font-weight:600;z-index:9999;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.toast-success{background:linear-gradient(135deg,#48bb78,#38a169)}
+.toast-error{background:linear-gradient(135deg,#fc8181,#e53e3e)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty{text-align:center;padding:48px;color:#a0aec0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:#fff;border-radius:16px;padding:28px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{font-size:18px;font-weight:700;color:#2d3748;margin-bottom:16px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.filter-row{display:flex;gap:12px;align-items:center;margin-bottom:0}
+.filter-row select,.filter-row input{padding:8px 12px;border:2px solid #e2e8f0;border-radius:8px;font-size:13px;outline:none}
+.filter-row select:focus,.filter-row input:focus{border-color:#11998e}
+.count-badge{background:rgba(255,255,255,.3);color:#fff;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-left:6px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">🛒 Lab7 - Java6</div>
+  <a href="bai1.html">📦 Loại Hàng</a>
+  <a href="bai2.html" class="active">🏷️ Sản Phẩm</a>
+  <a href="bai3.html">👥 Người Dùng</a>
+</nav>
+
+<div id="app" class="page">
+
+  <!-- FORM -->
+  <div class="card">
+    <div class="card-header">
+      <h2>🏷️ {{ isEdit ? 'Cập nhật Sản Phẩm' : 'Thêm Sản Phẩm' }}</h2>
+      <button v-if="isEdit" class="btn btn-secondary btn-sm" @click="resetForm">✕ Hủy</button>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Mã SP</label>
+          <input v-model="form.id" placeholder="VD: SP001" :disabled="isEdit"/>
+        </div>
+        <div class="form-group">
+          <label>Tên Sản Phẩm</label>
+          <input v-model="form.name" placeholder="Tên sản phẩm"/>
+        </div>
+        <div class="form-group">
+          <label>Giá (VNĐ)</label>
+          <input v-model.number="form.price" type="number" placeholder="0" min="0"/>
+        </div>
+        <div class="form-group">
+          <label>Ngày Nhập</label>
+          <input v-model="form.date" type="date"/>
+        </div>
+        <div class="form-group">
+          <label>Loại Hàng</label>
+          <select v-model="form.categoryId">
+            <option value="">-- Chọn loại --</option>
+            <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px">
+        <button class="btn" :class="isEdit ? 'btn-warning' : 'btn-primary'" @click="save">
+          {{ isEdit ? '💾 Cập nhật' : '➕ Thêm mới' }}
+        </button>
+        <button class="btn btn-secondary" @click="resetForm" v-if="isEdit">✕ Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    <div class="card-header">
+      <h2>
+        📋 Danh sách Sản Phẩm
+        <span class="count-badge" style="background:#11998e">{{ filtered.length }}</span>
+      </h2>
+      <div class="filter-row">
+        <input v-model="search" placeholder="🔍 Tìm kiếm..."/>
+        <select v-model="filterCat">
+          <option value="">Tất cả loại</option>
+          <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" @click="loadAll">🔄</button>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div v-if="filtered.length === 0" class="empty">
+        <div style="font-size:48px">🏷️</div>
+        <div>Không có sản phẩm nào</div>
+      </div>
+      <table v-else>
+        <thead>
+          <tr>
+            <th style="width:50px">#</th>
+            <th>Mã SP</th>
+            <th>Tên Sản Phẩm</th>
+            <th>Giá</th>
+            <th>Ngày Nhập</th>
+            <th>Loại Hàng</th>
+            <th style="width:160px;text-align:center">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(p, i) in filtered" :key="p.id">
+            <td style="color:#a0aec0">{{ i + 1 }}</td>
+            <td><span class="badge badge-id">{{ p.id }}</span></td>
+            <td style="font-weight:600;color:#2d3748">{{ p.name }}</td>
+            <td class="price">{{ formatPrice(p.price) }}</td>
+            <td>{{ p.date }}</td>
+            <td><span class="badge badge-cat">{{ getCatName(p.categoryId) }}</span></td>
+            <td style="text-align:center">
+              <button class="btn btn-warning btn-sm" @click="editItem(p)" style="margin-right:6px">✏️</button>
+              <button class="btn btn-danger btn-sm" @click="confirmDelete(p)">🗑️</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" v-if="showModal" @click.self="showModal=false">
+    <div class="modal">
+      <h3>⚠️ Xác nhận xóa</h3>
+      <p style="color:#718096;font-size:14px">Xóa sản phẩm <strong style="color:#e53e3e">{{ deleteTarget?.name }}</strong>?</p>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="showModal=false">Hủy</button>
+        <button class="btn btn-danger" @click="doDelete">🗑️ Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" :class="toast.type" v-if="toast.show">{{ toast.msg }}</div>
+</div>
+
+<script>
+const { createApp } = Vue;
+const API_PRODUCT  = 'http://localhost:8080/api/products';
+const API_CATEGORY = 'http://localhost:8080/api/categories';
+
+createApp({
+  data() {
+    return {
+      products: [], categories: [],
+      form: { id:'', name:'', price:0, date:'', categoryId:'' },
+      isEdit: false, showModal: false, deleteTarget: null,
+      search: '', filterCat: '',
+      toast: { show:false, msg:'', type:'' }
+    };
+  },
+  computed: {
+    filtered() {
+      return this.products.filter(p => {
+        const matchSearch = !this.search ||
+          p.name.toLowerCase().includes(this.search.toLowerCase()) ||
+          p.id.toLowerCase().includes(this.search.toLowerCase());
+        const matchCat = !this.filterCat || p.categoryId === this.filterCat;
+        return matchSearch && matchCat;
+      });
+    }
+  },
+  mounted() { this.loadAll(); },
+  methods: {
+    async loadAll() {
+      try {
+        const [p, c] = await Promise.all([axios.get(API_PRODUCT), axios.get(API_CATEGORY)]);
+        this.products = p.data;
+        this.categories = c.data;
+      } catch { this.showToast('Lỗi tải dữ liệu!', 'toast-error'); }
+    },
+    async save() {
+      if (!this.form.id || !this.form.name || !this.form.categoryId) {
+        return this.showToast('Vui lòng nhập đầy đủ thông tin!', 'toast-error');
+      }
+      try {
+        if (this.isEdit) {
+          await axios.put(`${API_PRODUCT}/${this.form.id}`, this.form);
+          this.showToast('Cập nhật thành công!', 'toast-success');
+        } else {
+          await axios.post(API_PRODUCT, this.form);
+          this.showToast('Thêm mới thành công!', 'toast-success');
+        }
+        this.resetForm(); this.loadAll();
+      } catch { this.showToast('Có lỗi xảy ra!', 'toast-error'); }
+    },
+    editItem(p) {
+      this.form = { ...p };
+      this.isEdit = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    confirmDelete(p) { this.deleteTarget = p; this.showModal = true; },
+    async doDelete() {
+      try {
+        await axios.delete(`${API_PRODUCT}/${this.deleteTarget.id}`);
+        this.showToast('Xóa thành công!', 'toast-success');
+        this.showModal = false; this.loadAll();
+      } catch { this.showToast('Xóa thất bại!', 'toast-error'); }
+    },
+    resetForm() {
+      this.form = { id:'', name:'', price:0, date:'', categoryId:'' };
+      this.isEdit = false;
+    },
+    getCatName(id) {
+      const c = this.categories.find(c => c.id === id);
+      return c ? c.name : id;
+    },
+    formatPrice(v) {
+      return new Intl.NumberFormat('vi-VN', { style:'currency', currency:'VND' }).format(v);
+    },
+    showToast(msg, type) {
+      this.toast = { show:true, msg, type };
+      setTimeout(() => this.toast.show = false, 3000);
+    }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
